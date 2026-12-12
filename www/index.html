@@ -68,6 +68,15 @@ h3.in{font-size:16px;font-weight:600;margin:0 0 4px}
 
 .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none;position:relative}
 .chips::-webkit-scrollbar{display:none}
+.field select,.field input[list]{pointer-events:none}
+.pkscrim{z-index:70}
+.pk h3{margin:2px 4px 12px;font-size:16px;font-weight:700;text-align:center}
+.pklist{display:flex;flex-direction:column;gap:4px;max-height:60vh;overflow:auto}
+.pkrow{border:0;background:transparent;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 16px;border-radius:18px;font-size:16px;font-weight:500;color:var(--ink)}
+.pkrow:active{background:var(--surface2)}
+.pkrow[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.pkrow .pkc{flex:none;opacity:0}.pkrow[aria-pressed="true"] .pkc{opacity:1}
+.pkrow.extra{color:var(--muted)}
 .rowc{display:flex;align-items:center}.rowc .row{flex:1;min-width:0}.chk{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--muted);background:transparent;margin-left:16px;color:transparent;display:grid;place-items:center;padding:0}.chk[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .hbtn{border:0;background:rgba(255,255,255,.18);color:#fff;border-radius:999px;padding:12px 16px;font-weight:600;font-size:14px;display:inline-flex;align-items:center;justify-content:center}.hbtn.round{width:40px;height:40px;padding:0}.hbtn:disabled{opacity:.35}
 .chip{flex:none;border:0;background:var(--surface);border-radius:999px;padding:9px 16px;font-weight:600;font-size:13.5px;color:var(--muted)}
@@ -387,7 +396,6 @@ function viewResumo(){
    <div class="lbl" style="margin-top:10px">Sobra do mês</div><div class="big num">${brl(mt.saldo)}</div>
    <div class="sub num">Entra ${brl0(mt.e)} · sai ${brl0(mt.s)}</div>
    ${mt.s>0?`<div class="sub num" style="margin-top:2px">Pago ${brl0(pi.pago)} · falta pagar ${brl0(pi.falta)}</div>`:''}
-   ${mk===monKey(now0)&&rem0>0?`<div class="sub" style="margin-top:8px;padding:10px 14px;background:rgba(255,255,255,.14);border-radius:16px">${mf.end>0?`Pode gastar <b class="num">${brl0(mf.end/rem0)}</b> por dia até o fim do mês (${rem0} ${rem0===1?'dia':'dias'})`:'Sem sobra prevista até o fim do mês'}</div>`:''}
    ${chart(mf.vals,mf.vals.map((_,i)=>String(i+1)),{step:5,lo:true,aria:'Saldo na conta por dia do mês'})}<button class="hbtn" data-a="open" data-v="${mk}" style="margin-top:8px;width:100%">Ver detalhes do mês</button></section>`;
   const rvs=`<div class="seg" style="margin-bottom:12px"><button aria-pressed="${state.rv!=='ano'}" data-a="rv" data-v="mes">Mensal</button><button aria-pressed="${state.rv==='ano'}" data-a="rv" data-v="ano">Anual</button></div>`;
   const ins=insights(si).map(x=>`<div class="ins"><div class="dot ${x.cls||''}">${I[x.i]}</div><div><div class="t">${esc(x.t)}</div>${x.d?`<div class="d">${esc(x.d)}</div>`:''}</div></div>`).join('');
@@ -678,6 +686,24 @@ function closeSheet(){state.sheet=null;pending=false;render()}
 const gv=id=>{const e=$(id);return e?e.value:''};
 function guard(){if(canEdit())return true;toast('Sincronizando. Tente de novo em instantes');return false}
 
+function openPicker(field){if(document.querySelector('.pkscrim'))return;
+  const sel=field.querySelector('select'),inp=field.querySelector('input[list]');if(!sel&&!inp)return;
+  const title=((field.querySelector('label')||{}).textContent||'').trim();let opts,cur;
+  if(sel){opts=[...sel.options].map(o=>({v:o.value,t:o.textContent}));cur=sel.value}
+  else{const dl=document.getElementById(inp.getAttribute('list'));opts=dl?[...dl.options].map(o=>({v:o.value,t:o.value})):[];cur=inp.value;opts.push({v:'__new',t:'Outra categoria…',x:1})}
+  const ov=document.createElement('div');ov.className='scrim pkscrim';
+  ov.innerHTML=`<div class="sheet pk" role="dialog" aria-label="${esc(title)}"><h3>${esc(title)}</h3><div class="pklist">${opts.map((o,i)=>`<button type="button" class="pkrow ${o.x?'extra':''}" data-i="${i}" aria-pressed="${!o.x&&o.v===cur}">${esc(o.t)}<span class="pkc">${CK}</span></button>`).join('')}</div></div>`;
+  const close=()=>{ov.remove();document.removeEventListener('keydown',kd,true)};
+  const kd=e=>{if(e.key==='Escape'){e.stopPropagation();close()}};document.addEventListener('keydown',kd,true);
+  ov.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('.pkrow');if(!b){if(e.target===ov)close();return}
+    const o=opts[+b.dataset.i];close();
+    if(sel){sel.value=o.v;sel.dispatchEvent(new Event('input',{bubbles:true}));sel.dispatchEvent(new Event('change',{bubbles:true}))}
+    else if(o.v==='__new'){inp.removeAttribute('list');inp.style.pointerEvents='auto';inp.value='';inp.focus()}
+    else{inp.value=o.v;inp.dispatchEvent(new Event('input',{bubbles:true}))}});
+  document.body.appendChild(ov)}
+document.addEventListener('click',e=>{if(e.target.closest('.pkscrim'))return;const f=e.target.closest('.field');if(!f||!f.querySelector('select,input[list]'))return;
+  if(e.target.matches('input')&&e.target.style.pointerEvents==='auto')return;e.preventDefault();e.stopPropagation();openPicker(f)},true);
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.field select')){e.preventDefault();openPicker(e.target.closest('.field'))}});
 document.addEventListener('input',e=>{
   if(e.target.id==='f-q'&&$('sr-res'))$('sr-res').innerHTML=searchRes(e.target.value);
   if(['f-v','f-pn','f-pmode'].includes(e.target.id)&&$('h-p')){const to=Math.max(1,parseInt(gv('f-pn'))||1),v=num(gv('f-v'));$('h-p').textContent=brl(gv('f-pmode')==='total'?v/to:v)}
@@ -808,6 +834,7 @@ document.addEventListener('click',e=>{
      Object.keys(o.meses).filter(k=>/^\d\d-\d\d$/.test(k)).forEach(k=>{const m=o.meses[k];if(m&&Array.isArray(m.fixos))data.meses[k]={entradas:m.entradas||[],fixos:m.fixos||[],parcelados:m.parcelados||[],mes:m.mes||[],fp:m.fp||{}}});
      if(Array.isArray(o.metas))data.metas=o.metas;if(Array.isArray(o.invest))data.invest=o.invest;
      if(o.cfg&&typeof o.cfg==='object'){data.cfg=normCfg(o.cfg);rebuildCards()}
+     if(Array.isArray(o.cats))o.cats.forEach(c=>{if(typeof c==='string'&&c&&!data.cfg.cats.includes(c))data.cfg.cats.push(c)});
      keys().forEach(putMes);putMetas();putInv();putCfg();closeSheet();return toast('Backup restaurado')}
   }
 });
