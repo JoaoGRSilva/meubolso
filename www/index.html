@@ -834,6 +834,7 @@ document.addEventListener('click',e=>{
      Object.keys(o.meses).filter(k=>/^\d\d-\d\d$/.test(k)).forEach(k=>{const m=o.meses[k];if(m&&Array.isArray(m.fixos))data.meses[k]={entradas:m.entradas||[],fixos:m.fixos||[],parcelados:m.parcelados||[],mes:m.mes||[],fp:m.fp||{}}});
      if(Array.isArray(o.metas))data.metas=o.metas;if(Array.isArray(o.invest))data.invest=o.invest;
      if(o.cfg&&typeof o.cfg==='object'){data.cfg=normCfg(o.cfg);rebuildCards()}
+     if(Array.isArray(o.investAdd))o.investAdd.forEach(x=>{if(x&&x.id&&!data.invest.some(y=>y.id===x.id))data.invest.push(x)});
      if(Array.isArray(o.cats))o.cats.forEach(c=>{if(typeof c==='string'&&c&&!data.cfg.cats.includes(c))data.cfg.cats.push(c)});
      keys().forEach(putMes);putMetas();putInv();putCfg();closeSheet();return toast('Backup restaurado')}
   }
