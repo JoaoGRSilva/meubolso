@@ -21,3 +21,7 @@ O APK sai em `android/app/build/outputs/apk/debug/app-debug.apk`.
 ## Observacoes
 - Os dados ficam salvos so no aparelho. Use Menu > Copiar backup para guardar e Restaurar para voltar.
 - Para mudar o app, edite `www/index.html` e envie de novo; o GitHub gera outro APK.
+
+## Widgets (tela inicial)
+O arquivo  adiciona 3 widgets ao APK: Lancar compra, Faturas e Balanco do mes. O workflow roda ele sozinho se o arquivo estiver no repositorio. Para tirar os widgets, apague o .
+Os widgets atualizam sempre que voce abre o app ou salva algo nele.
