@@ -77,6 +77,8 @@ h3.in{font-size:16px;font-weight:600;margin:0 0 4px}
 .pkrow[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:700}
 .pkrow .pkc{flex:none;opacity:0}.pkrow[aria-pressed="true"] .pkc{opacity:1}
 .pkrow.extra{color:var(--muted)}
+.grp{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--surface2);margin:16px 12px 4px;padding:11px 14px;border-radius:14px;border-left:5px solid var(--gc,var(--accent))}
+.grp .gn{font-size:14px;font-weight:800;color:var(--ink)}.grp small{display:block;font-size:12px;font-weight:500;color:var(--muted)}.grp .gv{font-size:16px;font-weight:800;color:var(--ink)}
 .rowc{display:flex;align-items:center}.rowc .row{flex:1;min-width:0}.chk{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--muted);background:transparent;margin-left:16px;color:transparent;display:grid;place-items:center;padding:0}.chk[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .hbtn{border:0;background:rgba(255,255,255,.18);color:#fff;border-radius:999px;padding:12px 16px;font-weight:600;font-size:14px;display:inline-flex;align-items:center;justify-content:center}.hbtn.round{width:40px;height:40px;padding:0}.hbtn:disabled{opacity:.35}
 .chip{flex:none;border:0;background:var(--surface);border-radius:999px;padding:9px 16px;font-weight:600;font-size:13.5px;color:var(--muted)}
@@ -240,6 +242,9 @@ function readImg(file){return new Promise((res,rej)=>{const fr=new FileReader();
   const sc=Math.min(1,360/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*sc));c.height=Math.max(1,Math.round(im.height*sc));
   c.getContext('2d').drawImage(im,0,0,c.width,c.height);let u=c.toDataURL('image/webp',.85);if(!u.startsWith('data:image/webp'))u=c.toDataURL('image/png');res(u)};im.src=fr.result};fr.readAsDataURL(file)})}
 function grabCard(s){const g=id=>{const e=$(id);return e?e.value:''};if(!$('f-n'))return;s.d={n:g('f-n'),b:g('f-b'),tipo:g('f-tp'),venc:g('f-vc'),limite:g('f-lm'),last4:g('f-4'),orient:g('f-or'),mo:g('f-mo')}}
+function grabItem(s){if(!s||s.kind!=='item')return;const g=id=>{const e=$(id);return e?e.value:undefined},dr=Object.assign({},s.dr||{});
+  [['n','f-n'],['v','f-v'],['t','f-t'],['c','f-c'],['d','f-d'],['dia','f-dia']].forEach(([a,id])=>{const x=g(id);if(x!==undefined)dr[a]=a==='v'?(x===''?'':num(x)):x});
+  const pn=g('f-pn'),pc=g('f-pc'),pm=g('f-pmode');if(pn!==undefined)dr.p=(parseInt(pc)||1)+'.'+(parseInt(pn)||1);if(pm!==undefined)dr.pm=pm;s.dr=dr}
 const fab=t=>`<button class="fab" data-a="add">${I.plus}${t||'Adicionar'}</button>`;
 const ITIPOS=['Reserva','Renda fixa','Ações','FIIs','Cripto'];
 const ICOL={'Reserva':'var(--c1)','Renda fixa':'var(--c2)','Ações':'var(--c3)','FIIs':'var(--c4)','Cripto':'var(--c5)'};
@@ -409,7 +414,7 @@ function viewResumo(){
   return rvs+hero+resumoFat(sk)+`<h2>Insights${state.rv==='ano'?'':' de '+lab(sk)}</h2><div class="card">${ins}</div>${orcSec(sk)}${prevReal(sk)}<h2>Simulador</h2>${sim}<h2>Mês a mês</h2><div class="card">${rows}</div>${fab('Lançar')}`}
 
 function fatItems(k,card){const m=data.meses[k],out=[];
-  [['fixos','Fixo'],['parcelados','Parcela'],['mes','Do mês']].forEach(([sc,lb])=>m[sc].forEach((it,ix)=>{if(it.t===card)out.push({...it,sc,ix,lb})}));return out}
+  [['fixos','Recorrente'],['parcelados','Parcelado'],['mes','Avulso']].forEach(([sc,lb])=>m[sc].forEach((it,ix)=>{if(it.t===card)out.push({...it,sc,ix,lb})}));return out}
 const fatTotal=(k,card)=>fatItems(k,card).reduce((a,i)=>a+i.v,0);
 function deltaTxt(k,card){const ks=keys(),p=ks[ks.indexOf(k)-1];if(!p)return '';const d=fatTotal(k,card)-fatTotal(p,card);if(Math.abs(d)<0.5)return `igual a ${lab(p)}`;
   return `<span class="${d>0?'neg':'pos'}">${d>0?'+':'-'}${brl0(Math.abs(d))}</span> vs ${lab(p)}`}
@@ -444,7 +449,7 @@ function prevReal(k){const o=ORIGINAL[k];if(!o)return '';
   return `<h2>Previsto × real de ${lab(k)}</h2><div class="card"><div class="fsub" style="padding:16px 20px 10px"><span>Previsto (planilha) ${brl0(ps)}</span><span class="num ${d>0.5?'neg':d<-0.5?'pos':''}">real ${brl0(t.s)}</span></div>${rows||'<div class="empty" style="padding:6px 20px 18px">Nada mudou em relação à planilha.</div>'}</div>`}
 function searchRes(q){q=(q||'').trim().toLowerCase();if(q.length<1)return '<p class="note">Digite para buscar em todos os meses.</p>';
   const qn=q.replace(',','.'),isNum=/^[\d.]+$/.test(qn),out=[];
-  keys().forEach(k=>[['fixos','Fixo'],['parcelados','Parcela'],['mes','Do mês'],['entradas','Entrada']].forEach(([sc,lb])=>data.meses[k][sc].forEach((i,ix)=>{
+  keys().forEach(k=>[['fixos','Recorrente'],['parcelados','Parcelado'],['mes','Avulso'],['entradas','Entrada']].forEach(([sc,lb])=>data.meses[k][sc].forEach((i,ix)=>{
     const txt=((i.n||'')+' '+(i.c||'')+' '+(i.d||'')).toLowerCase();if(txt.includes(q)||(isNum&&String(i.v).includes(qn)))out.push({k,sc,ix,lb,i})})));
   if(!out.length)return '<div class="card empty"><b>Nada encontrado</b></div>';
   return `<div class="card">${out.slice(0,40).map(x=>`<button class="row" data-a="srgo" data-k="${x.k}" data-s="${x.sc}" data-v="${x.ix}"><div class="main"><div class="t">${esc(x.i.n)}</div><div class="s">${lab(x.k)} · ${x.lb}${x.i.c?' · '+esc(x.i.c):''}</div></div><div class="v num">${brl(x.i.v)}</div></button>`).join('')}</div>${out.length>40?`<p class="note">Mostrando 40 de ${out.length}. Refine a busca.</p>`:''}`}
@@ -488,16 +493,33 @@ function resumoProx(k){k=k||curKey();const f=fluxo(k),now=new Date(),today=k===m
   return `<h2>Próximos pagamentos</h2><div class="card">${rows}</div>`}
 function resumoFat(k){k=k||curKey();
   return `<h2>Cartões de ${lab(k)}</h2><div class="cards">${TIPOS.map(c=>ccard(c,k)).join('')}</div>`+resumoProx()}
-function viewFaturas(){
-  const k=state.mes,all=TIPOS,tt=all.map(c=>fatTotal(k,c)),T=tt.reduce((a,b)=>a+b,0);
+const KGR=[['fixos','Recorrentes','var(--c2)'],['parcelados','Parceladas','var(--c3)'],['mes','Avulsas','var(--c5)']];
+const addM=(k,n)=>{let [m,y]=k.split('-').map(Number);m+=n;y+=Math.floor((m-1)/12);m=((m-1)%12)+1;return String(m).padStart(2,'0')+'-'+String(y).padStart(2,'0')};
+const endP=(k,p)=>{const [a,b]=String(p).split('.').map(x=>parseInt(x));return b>a?'termina '+lab(addM(k,b-a)):b===a&&b>1?'última parcela':''};
+function dueTxt(c,k){const d=CARDS[c],[mm,yy]=k.split('-').map(Number),dt=new Date(2000+yy,mm-1+d.off,1),dd=Math.min(d.venc,new Date(dt.getFullYear(),dt.getMonth()+1,0).getDate());dt.setDate(dd);
+  const txt=String(dd).padStart(2,'0')+'/'+String(dt.getMonth()+1).padStart(2,'0'),now=new Date(),t0=new Date(now.getFullYear(),now.getMonth(),now.getDate()),l=Math.round((dt-t0)/864e5);
+  return 'Vence '+txt+(l>0&&l<=45?` · em ${l} ${l===1?'dia':'dias'}`:l===0?' · hoje':l<0&&l>=-45?' · venceu':'')}
+function itemRows(items,d){
+  return KGR.map(([sc,nm,gc])=>{const L=items.filter(i=>i.sc===sc).sort((a,b)=>b.v-a.v);if(!L.length)return '';
+    return `<div class="grp" style="--gc:${gc}"><span class="gn">${nm}<small>${L.length} ${L.length===1?'item':'itens'}</small></span><span class="gv num">${brl(sum(L))}</span></div>`+L.map(i=>chkw(`<button class="row" data-a="editf" data-s="${i.sc}" data-v="${i.ix}"><div class="main"><div class="t">${esc(i.n)}</div><div class="s" style="white-space:normal">${[i.sc==='parcelados'?'parcela '+parc(i.p)+(endP(state.mes,i.p)?' · '+endP(state.mes,i.p):''):'',i.c,i.d,(!d.fat&&i.dia)?'dia '+i.dia:''].filter(Boolean).map(esc).join(' · ')}</div></div><div class="v num">${brl(i.v)}</div></button>`,i,i.sc,i.ix)).join('')}).join('')}
+function viewFaturas(deb){
+  const k=state.mes,all=TIPOS,tt=all.map(c=>fatTotal(k,c)),T=tt.reduce((a,b)=>a+b,0),sel=all.filter(c=>deb?!CARDS[c].fat:CARDS[c].fat);
   const stack=`<div class="card pad"><div style="display:flex;justify-content:space-between;align-items:baseline"><h3 class="in">Saídas de ${lab(k)}</h3><b class="num" style="font-size:18px;font-weight:600">${brl(T)}</b></div>
+   <div style="font-size:13px;color:var(--muted);margin-top:2px">Faturas de cartão ${brl0(all.reduce((a,c,i)=>a+(CARDS[c].fat?tt[i]:0),0))} · Contas no débito ${brl0(all.reduce((a,c,i)=>a+(CARDS[c].fat?0:tt[i]),0))}</div>
    <div class="stack">${all.map((c,i)=>tt[i]>0?`<span style="flex:${tt[i]};background:${CARDS[c].col}"></span>`:'').join('')}</div>
    <div class="legend">${all.map((c,i)=>`<span><i style="background:${CARDS[c].col}"></i>${CARDS[c].short} ${T>0?Math.round(tt[i]/T*100):0}%</span>`).join('')}</div></div>`;
-  const blocks=all.map(c=>{const d=CARDS[c],items=fatItems(k,c).sort((a,b)=>b.v-a.v),by={};items.forEach(i=>by[i.lb]=(by[i.lb]||0)+i.v);
-    const parts=Object.entries(by).map(([l,v])=>`${l==='Do mês'?'Do mês':l+'s'} ${brl0(v)}`).join(' · ');
-    const rows=items.length?items.map(i=>chkw(`<button class="row" data-a="editf" data-s="${i.sc}" data-v="${i.ix}"><div class="main"><div class="t">${esc(i.n)}</div><div class="s">${[i.lb==='Parcela'?'parcela '+parc(i.p):i.lb,i.c,i.d,(!d.fat&&i.dia)?'dia '+i.dia:''].filter(Boolean).map(esc).join(' · ')}</div></div><div class="v num">${brl(i.v)}</div></button>`,i,i.sc,i.ix)).join(''):`<div class="empty" style="padding:18px 20px">Nada neste cartão em ${lab(k)}.</div>`;
-    return `<h2>${d.fat?'Fatura':'Débitos'} · ${d.n}</h2>${ccard(c,k,true)}${d.fat&&fatTotal(k,c)>0?`<button class="btn ${(data.meses[k].fp||{})[c]?'main':''}" data-a="fatpaga" data-v="${esc(c)}" style="margin-top:10px;width:100%">${(data.meses[k].fp||{})[c]?'Fatura paga ✓ (toque para desfazer)':'Marcar fatura como paga'}</button>`:''}<div class="card" style="margin-top:10px">${limiteBar(c,k)}<div class="fsub" style="padding-top:14px"><span>${parts||'Sem lançamentos'}</span><span>${deltaTxt(k,c)}</span></div>${rows}</div>`}).join('');
-  return stack+blocks+`<p class="note">Toque num cartão para ajustar vencimento e limite.</p>`}
+  const blocks=sel.map(c=>{const d=CARDS[c],items=fatItems(k,c),rows=items.length?itemRows(items,d):`<div class="empty" style="padding:18px 20px">Nada ${d.fat?'neste cartão':'nas contas'} em ${lab(k)}.</div>`;
+    if(!d.fat)return `<h2>${esc(d.n)} · contas e boletos</h2><div class="card">${rows}</div>`;
+    return `<h2>Fatura do cartão · ${esc(d.n)}</h2>${ccard(c,k,true)}<div class="card" style="margin-top:10px">${limiteBar(c,k)}<div class="fsub" style="padding-top:14px"><span>${items.length} ${items.length===1?'lançamento':'lançamentos'}</span><span>${deltaTxt(k,c)}</span></div>${rows}</div>`}).join('');
+  let top='';
+  if(deb){const pi=pagoInfo(k),ts=tot(k).s,fp=data.meses[k].fp||{},fr=TIPOS.filter(c=>CARDS[c].fat&&fatTotal(k,c)>0).map(c=>{const d=CARDS[c],paid=!!fp[c];
+      return `<div class="rowc" style="${paid?'opacity:.55':''}"><button class="chk" aria-pressed="${paid}" aria-label="${paid?'Desmarcar fatura paga':'Marcar fatura como paga'}" data-a="fatpaga" data-v="${esc(c)}">${CK}</button><div class="row" style="cursor:default"><div class="main"><div class="t">Fatura ${esc(d.n)}</div><div class="s">${esc(dueTxt(c,k))}</div></div><div class="v num">${brl(fatTotal(k,c))}</div></div></div>`}).join('');
+    top=`<div class="card pad"><div style="display:flex;justify-content:space-between;align-items:baseline"><h3 class="in">Saem da sua conta em ${lab(k)}</h3><b class="num" style="font-size:18px;font-weight:600">${brl(ts)}</b></div>
+     <div class="stack" style="margin-top:10px"><span style="flex:${pi.pago||0.0001};background:var(--pos)"></span><span style="flex:${Math.max(ts-pi.pago,0.0001)};background:var(--line)"></span></div>
+     <div class="legend"><span><i style="background:var(--pos)"></i>Pago ${brl0(pi.pago)}</span><span><i style="background:var(--line)"></i>Falta pagar ${brl0(pi.falta)}</span></div>
+     <div style="font-size:13px;color:var(--muted);margin-top:8px">Marque cada item quando sair da sua conta: faturas dos cartões e contas no débito.</div></div>`+
+     (fr?`<h2>Faturas dos cartões</h2><div class="card">${fr}</div>`:'');}
+  return top+(deb?'':stack)+(blocks||`<div class="card empty"><b>Nenhuma conta no débito</b>Adicione um cartão do tipo débito em Ajustes.</div>`)+(deb?'':`<p class="note">Toque num cartão para ajustar vencimento e limite. Para marcar uma fatura como paga, use a aba Contas.</p>`)}
 function viewFluxo(){
   const k=state.mes,f=fluxo(k),bad=f.min.v<0;
   const head=`<div class="card pad"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><h3 class="in">Saldo na conta, dia a dia</h3><span class="num ${bad?'neg':'pos'}" style="font-weight:600">${brl0(f.min.v)}</span></div>
@@ -515,18 +537,17 @@ function rvBlock(L){const rv=L.filter(isRV);if(!rv.length)return '';
   return `<h2>Renda variável</h2><div class="card pad"><div class="kpis" style="margin-bottom:8px">${kp('Proventos/mês',brl0(prov),'pos')}${kp('Yield s/ custo',dy.toFixed(1).replace('.',',')+'%')}${kp('Valor vs custo',pct(vr),vr>=0?'pos':'neg')}</div>
    <div style="font-size:13px;color:var(--muted);margin:0 2px 12px">Os proventos cobrem ${pc}% dos seus gastos fixos de ${lab(curKey())}.</div>
    <div class="btns" style="margin-top:0"><button class="btn" data-a="cots">Atualizar cotações</button><button class="btn main" data-a="lancprov">Lançar proventos</button></div></div>`}
-const SECS=[['faturas','Faturas'],['fluxo','Fluxo'],['fixos','Fixos'],['parcelados','Parcelas'],['mes','Do mês'],['entradas','Entradas']];
+const SECS=[['faturas','Cartões'],['contas','Contas'],['entradas','Entradas']];
 function viewMes(){
-  const k=state.mes,m=data.meses[k],t=tot(k),sec=state.sec,i0=keys().indexOf(k);
+  const k=state.mes,m=data.meses[k],t=tot(k),sec=SECS.some(x=>x[0]===state.sec)?state.sec:'faturas',i0=keys().indexOf(k);
   const chips=keys().map(x=>`<button class="chip" aria-pressed="${x===k}" data-a="mes" data-v="${x}">${lab(x)}</button>`).join('')+`<button class="chip" data-a="newmonth">+ Novo mês</button>`;
   const kp=`<div class="kpis"><div class="kpi"><div class="l">Entradas</div><div class="n num pos">${brl0(t.e)}</div></div><div class="kpi"><div class="l">Saídas</div><div class="n num">${brl0(t.s)}</div></div><div class="kpi"><div class="l">Saldo</div><div class="n num ${t.saldo<0?'neg':'pos'}">${brl0(t.saldo)}</div></div></div>`;
   const seg=`<div class="seg">${SECS.map(([id,n])=>`<button aria-pressed="${sec===id}" data-a="sec" data-v="${id}">${n}</button>`).join('')}</div>`;
-  if(sec==='fluxo')return `<div class="chips" id="chips">${chips}</div>${seg}${viewFluxo()}${fab()}`;
-  if(sec==='faturas')return `<div class="chips" id="chips">${chips}</div>${seg}${viewFaturas()}${fab()}`;
+  if(sec==='faturas'||sec==='contas')return `<div class="chips" id="chips">${chips}</div>${kp}${seg}${viewFaturas(sec==='contas')}${fab()}`;
   const list=m[sec];
   const rows=list.map((i,ix)=>{const sub=sec==='entradas'?'':[CARDS[i.t]?CARDS[i.t].short:i.t,i.c,sec==='parcelados'?'parcela '+parc(i.p):'',i.d].filter(Boolean).join(' · ');
     const rw=`<button class="row" data-a="edit" data-v="${ix}"><div class="main"><div class="t">${esc(i.n)}</div>${sub?`<div class="s">${esc(sub)}</div>`:''}</div><div class="v num ${sec==='entradas'?'pos':''}">${brl(i.v)}</div></button>`;return chkw(rw,i,sec,ix)}).join('');
-  const prev=i0>0?keys()[i0-1]:null,canCopy=prev&&(sec==='fixos'||sec==='entradas')&&data.meses[prev][sec].length;
+  const prev=i0>0?keys()[i0-1]:null,canCopy=prev&&sec==='entradas'&&data.meses[prev][sec].length;
   const body=list.length?`<div class="card">${rows}<div class="total"><span>Total</span><span class="num">${brl(sum(list))}</span></div></div>`
    :`<div class="card empty"><b>Nada em ${SECS.find(x=>x[0]===sec)[1].toLowerCase()} de ${lab(k)}</b>Toque em Adicionar para lançar.${canCopy?`<div class="btns" style="margin-top:14px"><button class="btn main" data-a="copyprev">Copiar de ${lab(prev)}</button></div>`:''}</div>`;
   return `<div class="chips" id="chips">${chips}</div>${kp}${seg}${body}<button class="fab" data-a="add">${I.plus}Adicionar</button>`}
@@ -597,7 +618,7 @@ function viewSheet(){
   if(s.kind==='search')return wrap('Buscar lançamentos',`<div class="field"><input id="f-q" placeholder="Nome, categoria ou valor" autocomplete="off" autofocus></div><div id="sr-res">${searchRes('')}</div>`,`<button class="btn main" data-a="close">Fechar</button>`);
   if(s.kind==='zoom'){const sr=series(),cur=Math.max(0,keys().indexOf(curKey())),zr=state.zr||0,a=zr===0?0:Math.min(cur,Math.max(0,sr.length-zr)),ss=sr.slice(a),W=Math.max(360,ss.length*62);
     return wrap('Saldo acumulado',`<div class="chips">${[[0,'Tudo'],[6,'6 meses'],[3,'3 meses']].map(([v,n])=>`<button class="chip" data-a="zr" data-v="${v}" ${zr===v?'aria-pressed="true"':''}>${n}</button>`).join('')}</div><div style="overflow-x:auto;color:var(--accent);margin:0 -8px">${chart(ss.map(x=>x.acc),ss.map(x=>lab(x.k)),{W,all:true,step:1,aria:'Saldo acumulado ampliado'})}</div><p class="note">Arraste para os lados para ver todos os meses.</p>`,`<button class="btn main" data-a="close">Fechar</button>`)}
-  if(s.kind==='pick'){return wrap('O que você quer lançar?',`<div class="field"><label for="f-mes">Mês</label><select id="f-mes">${keys().map(k=>`<option value="${k}" ${k===state.mes?'selected':''}>${lab(k)}</option>`).join('')}</select></div><div class="pickg">${[['fixos','Gasto fixo'],['parcelados','Parcelamento'],['mes','Gasto do mês'],['entradas','Entrada']].map(([id,n])=>`<button class="btn" data-a="pickopen" data-v="${id}">${n}</button>`).join('')}</div>`,`<button class="btn" data-a="close">Cancelar</button>`)}
+  if(s.kind==='pick'){return wrap('O que você quer lançar?',`<div class="field"><label for="f-mes">Mês</label><select id="f-mes">${keys().map(k=>`<option value="${k}" ${k===state.mes?'selected':''}>${lab(k)}</option>`).join('')}</select></div><div class="pickg">${[['fixos','Recorrente'],['parcelados','Parcelado'],['mes','Avulso'],['entradas','Entrada']].map(([id,n])=>`<button class="btn" data-a="pickopen" data-v="${id}">${n}</button>`).join('')}</div>`,`<button class="btn" data-a="close">Cancelar</button>`)}
   if(s.kind==='card'){const base=s.ix>=0?data.cfg.cards[s.ix]:{tipo:'credito',theme:'roxo',orient:'v',venc:10},it=Object.assign({},base,s.d||{}),th=s.th||base.theme||'grafite',img=s.img!==undefined?s.img:(base.img||''),cred=it.tipo!=='debito';
     const sws=Object.keys(THEMES).map(k=>`<button type="button" class="sw ${th===k?'on':''}" data-a="cardtheme" data-v="${k}" aria-label="${k}" style="background:${themeBg(k)}"></button>`).join('');
     const pv=artHtml({n:it.n||'Nome do cartão',b:it.b||'',last4:String(it.last4||'').replace(/\D/g,'').slice(-4),orient:it.orient==='h'?'h':'v',img:IMG_OK.test(img)?img:'',bg:themeBg(th)});
@@ -627,12 +648,13 @@ function viewSheet(){
       `<div id="g-a" ${rv?'hidden':''}><div class="two">${f('f-v','Saldo atual',fnum(it.saldo),'inputmode="decimal"')}${f('f-r','Rendimento % a.a.',fnum(it.taxa),'inputmode="decimal"')}</div>${f('f-a','Aporte mensal',fnum(it.aporte),'inputmode="decimal"')}</div>`+
       `<div id="g-b" ${rv?'':'hidden'}><div class="two">${f('f-q','Cotas',fnum(it.qtd),'inputmode="decimal"')}${f('f-pm','Preço médio (R$)',fnum(it.pm),'inputmode="decimal"')}</div><div class="two">${f('f-ct','Cotação atual (R$)',fnum(it.cot),'inputmode="decimal"')}${f('f-pv','Provento por cota/mês',fnum(it.prov),'inputmode="decimal"')}</div><div class="two">${f('f-a2','Aporte mensal (R$)',fnum(rv?it.aporte:''),'inputmode="decimal"')}${f('f-r2','Retorno % a.a. (opcional)',fnum(rv?it.taxa:''),'inputmode="decimal"')}</div></div>`,
       del(s.ix)+`<button class="btn" data-a="close">Cancelar</button><button class="btn main" data-a="saveinv">Salvar</button>`)}
-  const sec=s.sec,it=s.ix>=0?data.meses[state.mes][sec][s.ix]:{};
-  const title=(s.ix>=0?'Editar ':'Novo ')+{fixos:'gasto fixo',parcelados:'parcelamento',mes:'gasto do mês',entradas:'entrada'}[sec];
+  const sec=s.sec,it=Object.assign({},s.ix>=0?data.meses[state.mes][s.osec||sec][s.ix]:{},s.dr||{});
+  const title=(s.ix>=0?'Editar ':'Novo ')+(sec==='entradas'?'entrada':'lançamento');
   const cats=allCats();
-  let h=f('f-n','Descrição',it.n,'autocomplete="off"');
+  let h=sec==='entradas'?'':`<div class="seg" style="margin-bottom:6px">${[['fixos','Recorrente'],['parcelados','Parcelado'],['mes','Avulso']].map(([id,n])=>`<button type="button" aria-pressed="${sec===id}" data-a="itype" data-v="${id}">${n}</button>`).join('')}</div><p class="note" style="margin:0 4px 12px">${{fixos:'Se repete todo mês, sem prazo: assinatura, conta de consumo, mensalidade.',parcelados:'Compra ou boleto dividido em parcelas, com número da parcela e total.',mes:'Gasto que acontece só neste mês.'}[sec]}</p>`;
+  h+=f('f-n','Descrição',it.n,'autocomplete="off"');
   if(sec==='parcelados'){const pp=String(it.p||'1.1').split('.'),cu=parseInt(pp[0])||1,to=parseInt(pp[1])||1;
-    h+=`<div class="field"><label for="f-pmode">Valor que vou informar</label><select id="f-pmode"><option value="parcela">Valor de cada parcela</option><option value="total">Valor total da compra</option></select></div>`+
+    h+=`<div class="field"><label for="f-pmode">Valor que vou informar</label><select id="f-pmode"><option value="parcela">Valor de cada parcela</option><option value="total" ${it.pm==='total'?'selected':''}>Valor total da compra</option></select></div>`+
       `<div class="two">${f('f-v','Valor (R$)',fnum(it.v),'inputmode="decimal"')}${f('f-pn','Qtd. de parcelas',to,'inputmode="numeric"')}</div>`+
       `<div class="two">${f('f-pc','Parcela atual',cu,'inputmode="numeric"')}<div class="field"><label>Cada parcela</label><div id="h-p" class="num" style="padding:13px 4px;font-weight:700">${brl(+it.v||0)}</div></div></div>`}
   else h+=`<div class="two">${f('f-v','Valor (R$)',fnum(it.v),'inputmode="decimal"')}`;
@@ -731,8 +753,9 @@ document.addEventListener('click',e=>{
    case 'cat':state.cat=v;return render();
    case 'hz':state.hz=+v;return render();
    case 'close':return closeSheet();
+   case 'itype':{grabItem(state.sheet);state.sheet.sec=v;return render()}
    case 'search':state.sheet={kind:'search'};return render();
-   case 'srgo':{state.mes=el.dataset.k;state.tab='mes';state.sec=el.dataset.s;state.sheet={kind:'item',sec:el.dataset.s,ix:+v};return render()}
+   case 'srgo':{state.mes=el.dataset.k;state.tab='mes';state.sec=el.dataset.s==='entradas'?'entradas':((data.meses[el.dataset.k][el.dataset.s][+v]||{}).t&&CARDS[data.meses[el.dataset.k][el.dataset.s][+v].t]&&!CARDS[data.meses[el.dataset.k][el.dataset.s][+v].t].fat?'contas':'faturas');state.sheet={kind:'item',sec:el.dataset.s,osec:el.dataset.s,ix:+v};return render()}
    case 'pago':{if(!guard())return;const it=data.meses[state.mes][el.dataset.s][+v];if(!it)return;if(it.ok)delete it.ok;else it.ok=true;putMes(state.mes);return render()}
    case 'fatpaga':{if(!guard())return;const m=data.meses[state.mes];m.fp=m.fp||{};if(m.fp[v])delete m.fp[v];else m.fp[v]=true;putMes(state.mes);return render()}
    case 'newmonth':{if(!guard())return;const ks=keys(),last=ks[ks.length-1],[mm,yy]=last.split('-').map(Number);let nm=mm+1,ny=yy;if(nm>12){nm=1;ny++}
@@ -749,9 +772,11 @@ document.addEventListener('click',e=>{
    case 'rv':state.rv=v;return render();
    case 'rm':state.rm=+v;return render();
    case 'zr':state.zr=+v;return render();
-   case 'add':if(!guard())return;state.sheet=(state.tab==='resumo'||state.sec==='faturas'||state.sec==='fluxo')?{kind:'pick'}:{kind:'item',sec:state.sec,ix:-1};return render();
-   case 'edit':if(!guard())return;state.sheet={kind:'item',sec:state.sec,ix:+v};return render();
-   case 'editf':if(!guard())return;state.sheet={kind:'item',sec:el.dataset.s,ix:+v};return render();
+   case 'add':if(!guard())return;if(state.tab==='resumo'){state.sheet={kind:'pick'};return render()}
+     {const sc=SECS.some(x=>x[0]===state.sec)?state.sec:'faturas',cr=TIPOS.find(c=>CARDS[c].fat),db=TIPOS.find(c=>!CARDS[c].fat);
+      state.sheet=sc==='entradas'?{kind:'item',sec:'entradas',ix:-1}:sc==='contas'?{kind:'item',sec:'parcelados',ix:-1,dr:{t:db||TIPOS[0]}}:{kind:'item',sec:'mes',ix:-1,dr:{t:cr||TIPOS[0]}};return render()}
+   case 'edit':if(!guard())return;state.sheet={kind:'item',sec:state.sec,osec:state.sec,ix:+v};return render();
+   case 'editf':if(!guard())return;state.sheet={kind:'item',sec:el.dataset.s,osec:el.dataset.s,ix:+v};return render();
    case 'openfat':state.mes=v;state.tab='mes';state.sec='faturas';window.scrollTo(0,0);return render();
    case 'addmeta':if(!guard())return;state.sheet={kind:'meta',ix:-1};return render();
    case 'editmeta':if(!guard())return;state.sheet={kind:'meta',ix:+v};return render();
@@ -759,7 +784,7 @@ document.addEventListener('click',e=>{
    case 'addinv':if(!guard())return;state.sheet={kind:'inv',ix:-1};return render();
    case 'editinv':if(!guard())return;state.sheet={kind:'inv',ix:+v};return render();
    case 'del':if(!s.arm){s.arm=true;return render()}
-     if(s.kind==='item'){data.meses[state.mes][s.sec].splice(s.ix,1);putMes(state.mes)}
+     if(s.kind==='item'){data.meses[state.mes][s.osec||s.sec].splice(s.ix,1);putMes(state.mes)}
      else if(s.kind==='meta'){data.metas.splice(s.ix,1);putMetas()}
      else if(s.kind==='inv'){data.invest.splice(s.ix,1);putInv()}
      closeSheet();return toast('Excluído');
@@ -770,7 +795,8 @@ document.addEventListener('click',e=>{
        if(gv('f-pmode')==='total')it.v=Math.round(num(gv('f-v'))/to*100)/100;it.p=cu+'.'+to}
      if(s.sec==='mes')it.d=gv('f-d').trim();
      const L=data.meses[state.mes][s.sec],touched=new Set([state.mes]);
-     if(s.ix>=0)L[s.ix]=it;else{L.push(it);
+     const osec=s.osec||s.sec;
+     if(s.ix>=0&&osec===s.sec)L[s.ix]=it;else if(s.ix>=0){data.meses[state.mes][osec].splice(s.ix,1);L.push(it)}else{L.push(it);
        if(gv('f-rep')==='sim'){const ks=keys(),i0=ks.indexOf(state.mes);
          if(s.sec==='parcelados'){const [cu,to]=String(it.p).split('.').map(x=>parseInt(x));
            if(cu>=1&&to>cu)for(let j=1;j<=to-cu&&i0+j<ks.length;j++){data.meses[ks[i0+j]].parcelados.push({...it,p:(cu+j)+'.'+to});touched.add(ks[i0+j])}}
@@ -812,7 +838,7 @@ document.addEventListener('click',e=>{
    case 'catdelok':{const nm=s.name,tg=gv('f-mv');if(tg)moveItems(i=>i.c===nm,i=>{i.c=tg});
      if(tg&&!data.cfg.cats.includes(tg))data.cfg.cats.push(tg);
      data.cfg.cats=data.cfg.cats.filter(c=>c!==nm);delete data.cfg.catLim[nm];putCfg();closeSheet();return toast('Categoria excluída')}
-   case 'openflux':state.mes=v;state.tab='mes';state.sec='fluxo';window.scrollTo(0,0);return render();
+   case 'openflux':state.mes=v;state.tab='mes';state.sec='faturas';window.scrollTo(0,0);return render();
    case 'cots':if(!guard())return;state.sheet={kind:'cots'};return render();
    case 'savecots':{data.invest.forEach((i,ix)=>{if(isRV(i)){const e=$('cot-'+ix);if(e)i.cot=num(e.value)}});putInv();closeSheet();return toast('Cotações atualizadas')}
    case 'lancprov':{if(!guard())return;const k=curKey(),pv=data.invest.filter(isRV).reduce((a,i)=>a+(+i.qtd||0)*(+i.prov||0),0);
